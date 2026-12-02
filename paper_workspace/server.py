@@ -22,6 +22,7 @@ import zipfile
 from peerreviewagents import export_draft, verify_workspace
 from peerreviewagents.workspace import digest, read_json, write_json
 
+from .ai_detection import detector_view
 from .revisions import (AUTHOR_STATUSES, checkout, create_revision, head, ledger_of, ledger_view, snapshot,
                         source_spans, valid_id)
 from .run_view import (NO_ENGINE_ID, RUN_REVIEW_ID, RunError, applicable, locate, main_document, run_review,
@@ -248,6 +249,8 @@ def make_server(root, port=38744):
                     return self.send(200, decisions_for(workspace, paper, rid))
                 if url.path == "/api/ledger":
                     return self.send(200, ledger_view(ledger_of(workspace)))
+                if url.path == "/api/detector":
+                    return self.send(200, detector_view(root, draft))
                 if url.path == "/api/export":
                     verify_workspace(workspace)
                     review = review_for(workspace, paper, rid)

@@ -674,4 +674,37 @@ assert.ok(written.part(1).includes('<summary>The text it replaced, all 3 parts</
 assert.ok(written.part(2).includes('Written by claude-sonnet-5-5. No page image was read here, so there is no page to compare it with. It is part 2 of 3'));
 assert.ok(written.part(2).includes(folded + '<pre>with $\\{$</pre>'));
 assert.equal(written.out.split(folded).length - 1, 2);
+
+// The detector panel says how a passage reads to Pangram, never who wrote it. A check that did not
+// finish and a passage it did not check are shown as what they are, never as a clean result.
+vm.runInContext(`paper = {id:'p', main:'paper.md', documents:{'paper.md':[]}}; detected = null; detector();`, context);
+assert.equal(elements.get('#detector-details').hidden, true);
+assert.equal(html('#detector-ledger'), '');
+vm.runInContext(`detected = {draft:'original', wording:'A detector reads this as AI-written', human:3,
+  checks:[{id:'check-1', state:'complete', unplaced:[], flagged:1},
+          {id:'check-2', state:'partial', error:'Pangram checked 1 of 2 items <b>.', unplaced:[{label:'AI-Generated'}], flagged:0}],
+  flagged:[{document:'paper.md', line:5, section:'Intro <i>', label:'AI-Generated', confidence:'High', score:0.951,
+            humanized:true, words:22, model:'pangram-4', version:'4.1', check:'check-1', draft:'original',
+            date:'2026-12-01T10:00:00+00:00', rounds:2}],
+  not_checked:[{document:'S1.md', line:9, check:'check-2', error:'Not checked: Internal error'}],
+  proposals:[{finding:'ai-rewrite-1-1', document:'paper.md', line:5, round:1, label:'AI-Generated', flagged:true},
+             {finding:'ai-rewrite-2-1', document:'paper.md', line:5, round:2, label:null, flagged:false}]};
+detector();`, context);
+const detectorPanel = html('#detector-ledger');
+assert.equal(elements.get('#detector-details').hidden, false);
+assert.equal(elements.get('#detector-details').open, true);
+assert.equal(elements.get('#detector-summary').textContent, 'AI-writing detector: 1 passage flagged');
+for (const text of ['1 passage flagged, 3 read as human-written, 1 not checked.',
+  '<strong>A detector reads this as AI-written</strong>: AI-Generated, High confidence, score 0.95, humanizer flag set, 22 words',
+  '<a href="#line-paper.2emd-5">Go to passage</a> · Intro &lt;i&gt;',
+  'Pangram pangram-4 version 4.1, check-1 of draft original on 2026-12-01. Rewritten 2 times so far. This is how the passage reads to the detector, not a finding about who wrote it.',
+  '<strong>check-2 is partial</strong>: Pangram checked 1 of 2 items &lt;b&gt;.',
+  '1 window of check-2 could not be placed in the text sent, so it is on no passage.',
+  '<a href="#line-S1.2emd-9">S1.md, line 9</a>: not checked in check-2, so this is not a clean result. Not checked: Internal error',
+  'Rewrite ai-rewrite-1-1 of <a href="#line-paper.2emd-5">line 5</a>, round 1: A detector reads this as AI-written still (AI-Generated).',
+  'Rewrite ai-rewrite-2-1 of <a href="#line-paper.2emd-5">line 5</a>, round 2: not re-checked yet.']) {
+  assert.ok(detectorPanel.includes(text), text);
+}
+assert.ok(!detectorPanel.includes('<b>') && !detectorPanel.includes('<i>'));
+assert.ok(!detectorPanel.includes('check-1 is'));
 console.log('Review rendering checks passed');

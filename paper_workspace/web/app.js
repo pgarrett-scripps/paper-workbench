@@ -1,4 +1,4 @@
-let paper, review, decisions, state, ledger=[], mode='markup', filter='all';
+let paper, review, decisions, state, ledger=[], detected=null, mode='markup', filter='all';
 const pendingResponses=new Map();
 const responseKey=id=>JSON.stringify([paper.id,review.id,id]);
 const $=selector=>document.querySelector(selector);
@@ -315,6 +315,34 @@ function history(){
   if(row.status==='thrown_out')return `<div class="cross-check thrown-out-item">${top}<p class="thrown-out-mark" role="note">${esc(THROWN_OUT)}</p><p><strong>${esc(row.title||'Finding')}</strong></p><p>${esc(row.statement||'')}</p>${quotes}${codeEvidence(finding,'Code that contradicts it')}${finding.note?`<p><strong>Code check note</strong><br>${esc(finding.note)}</p>`:''}${raised}</div>`;
   return `<div class="cross-check">${top}<p><strong>${esc(categoryLabel(row.category))}: ${esc(row.title||'Earlier problem')}</strong>${row.severity?' · '+esc(row.severity):''}</p><p>${esc(row.statement||'')}</p>${quotes}${location}${raised}${authorDecisions(row)}${row.status==='not_applicable'?'':fixChecks(row)}</div>`;
  }).join('');
+}
+// What Pangram checks read on this draft's prose, shaped as detector_view in ai_detection.py hands it over.
+// A detector's reading says how a passage reads to that detector. It is never a finding about who wrote it,
+// and a check that did not finish is shown as what it is, never as a clean result.
+const DETECTOR_STATE={pending:'is still pending',refused:'was refused',failed:'failed',partial:'is partial',not_sent:'was never sent'};
+function detector(){
+ const view=detected||{checks:[],flagged:[],not_checked:[],proposals:[],human:0};
+ const shown=view.checks.length+view.flagged.length+view.not_checked.length+view.proposals.length>0;
+ $('#detector-details').hidden=!shown;
+ if(!shown){$('#detector-ledger').innerHTML='';return;}
+ if(view.flagged.length)$('#detector-details').open=true;
+ $('#detector-summary').textContent=`AI-writing detector: ${plural(view.flagged.length,'passage')} flagged`;
+ const reading=item=>[item.label,item.confidence&&`${item.confidence} confidence`,
+  typeof item.score==='number'&&`score ${item.score.toFixed(2)}`,item.humanized&&'humanizer flag set',
+  Number.isInteger(item.words)&&plural(item.words,'word')].filter(Boolean).map(esc).join(', ');
+ const flagged=view.flagged.map(item=>`<div class="cross-check"><p><strong>${esc(view.wording)}</strong>: ${reading(item)}</p>`
+  +`<p>${lineLink(item.document,item.line,'Go to passage')}${item.section?' · '+esc(item.section):''}</p>`
+  +`<p class="muted">Pangram ${esc(item.model||'')}${item.version?' version '+esc(item.version):''}, ${esc(item.check)} of draft ${esc(item.draft)} on ${esc(String(item.date||'').slice(0,10))}.`
+  +`${item.rounds?` Rewritten ${plural(item.rounds,'time')} so far.`:''} This is how the passage reads to the detector, not a finding about who wrote it.</p></div>`).join('');
+ const notes=view.checks.filter(check=>check.state!=='complete'||check.unplaced.length).map(check=>{
+  const said=check.state==='complete'?'':`<p><strong>${esc(check.id)} ${esc(DETECTOR_STATE[check.state]||check.state)}</strong>${check.error?': '+esc(check.error):''}</p>`;
+  const lost=check.unplaced.length?`<p>${plural(check.unplaced.length,'window')} of ${esc(check.id)} could not be placed in the text sent, so ${check.unplaced.length===1?'it is':'they are'} on no passage.</p>`:'';
+  return `<div class="cross-check">${said}${lost}</div>`;}).join('');
+ const missing=view.not_checked.map(item=>`<p>${lineLink(item.document,item.line)}: not checked in ${esc(item.check)}, so this is not a clean result. ${esc(item.error||'')}</p>`).join('');
+ const proposals=view.proposals.map(item=>`<p>Rewrite ${esc(item.finding)} of ${lineLink(item.document,item.line)}, round ${esc(item.round)}: `
+  +(item.label?(item.flagged?`${esc(view.wording)} still (${esc(item.label)}).`:`re-checked: ${esc(item.label)}.`):'not re-checked yet.')+'</p>').join('');
+ $('#detector-ledger').innerHTML=`<p class="muted">${plural(view.flagged.length,'passage')} flagged, ${view.human} read as human-written, ${view.not_checked.length} not checked.</p>`
+  +flagged+notes+(missing?`<div class="cross-check">${missing}</div>`:'')+(proposals?`<div class="cross-check"><p><strong>Proposed rewrites</strong></p>${proposals}</div>`:'');
 }
 // A run's cards are the editor's issues. Every review is a fresh panel, so a card says nothing about an earlier round.
 const categoryLabel=name=>name?String(name).charAt(0).toUpperCase()+String(name).slice(1).replaceAll('-',' '):'No category';
@@ -672,7 +700,7 @@ async function saveFinding(card,status){
  }catch(e){error(e.message);card.classList.remove('busy');}
 }
 function render(){
- manuscript();cards();history();
+ manuscript();cards();history();detector();
  if(state.native)$('#build-revision').disabled=state.selected!==state.head.revision_id
   ||!review.findings.some(item=>item.kind==='edit'&&item.decidable!==false&&decisions.items[item.id]==='accepted');
 }
@@ -686,7 +714,7 @@ function setDraftLink(id){const url=new URL(location.href);url.searchParams.set(
 async function start(){
  try{
   state=await api(requestedDraft()?'/api/revisions?draft='+encodeURIComponent(requestedDraft()):'/api/revisions');
-  paper=await api(withDraft('/api/paper'));ledger=await api(withDraft('/api/ledger'));
+  paper=await api(withDraft('/api/paper'));ledger=await api(withDraft('/api/ledger'));detected=await api(withDraft('/api/detector'));
   $('#source-title').textContent=paper.title;document.title='Review · '+paper.title;
   const written=paper.pieces.filter(modelWritten).length;
   $('#summary-counts').textContent=`${state.native?'Native source':paper.statistics.pdf_pages+' pages'} · ${paper.statistics.reference_entries} references · ${plural(paper.pieces.length,'passage')}${written?` · ${written} ${wasRead()?'written or read again':'written'} by ${pieceModel()}`:''}`;

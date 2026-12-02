@@ -12,8 +12,12 @@ next draft from the author's edited Paper Scaffold project, with its PDF built
 and the ledger frozen into it. ``check-fixes`` runs the engine's fix check of
 a manuscript workspace's current draft against the open problems in its issue
 ledger, and records the verdicts there. ``import`` and ``verify`` make and
-check a manuscript workspace without a model call, and the remaining
-commands run copyediting rounds, move the current draft and export a workspace.
+check a manuscript workspace without a model call. ``pangram-check`` shows
+what a Pangram AI-writing check of a draft's prose would send and cost, and
+sends it only with ``--confirm``. ``pangram-rewrite`` has claude-code rewrite
+the passages a check flagged, as proposals the author accepts or rejects. The
+remaining commands run copyediting rounds, move the current draft and export a
+workspace.
 """
 import argparse
 import json
@@ -21,7 +25,8 @@ import sys
 
 ENGINE_COMMANDS = ('review', 'check-fixes', 'report')
 APP_COMMANDS = ('import', 'verify', 'port-scaffold', 'import-scaffold', 'import-run', 'decide', 'revise',
-                'revision-loop', 'checkout-revision', 'export-revision', 'export-review', 'serve')
+                'revision-loop', 'checkout-revision', 'export-revision', 'export-review', 'serve', 'pangram-check',
+                'pangram-rewrite')
 __all__ = ['APP_COMMANDS', 'ENGINE_COMMANDS', 'build_parser', 'main']
 
 
@@ -70,6 +75,8 @@ def add_app_subcommands(sub):
     p=sub.add_parser('serve',help='Open the loopback viewer on a workspace or a run folder')
     p.add_argument('workspace',help='A manuscript workspace, or a run folder from review')
     p.add_argument('--port',type=int,default=38744)
+    from .ai_detection import add_subcommands as add_detection
+    add_detection(sub)
     return sub
 
 
@@ -187,6 +194,12 @@ def dispatch(parser,args):
     elif args.command=='serve':
         from .server import serve
         serve(args.workspace,args.port)
+    elif args.command=='pangram-check':
+        from .ai_detection import check_command
+        return check_command('paper-workbench pangram-check',args)
+    elif args.command=='pangram-rewrite':
+        from .ai_detection import rewrite_command
+        return rewrite_command('paper-workbench pangram-rewrite',args)
     else:
         parser.error(f'unknown command {args.command}')
     return 0
