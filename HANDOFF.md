@@ -46,6 +46,8 @@ The viewer shows one card and one author decision per issue. The required change
 
 A revision's issue ledger keeps one row per problem under an id that never changes, such as `original:run:i03`, with the problem as first raised, the author's decisions and a history of fix checks of later drafts. `paper-workbench review WORKSPACE RUN` on a manuscript workspace reviews its current draft's built PDF, with that draft's source as the code, and adds the problems of the finished review as new open rows such as `original:r1:i02`. `import-run WORKSPACE RUN` does the same for a run folder, refuses an unfinished run or a review of another PDF, and adds nothing the second time. Problems of a review of a later draft are new rows that match no earlier one. `decide WORKSPACE PROBLEM STATUS` records the author's decision on any open or declined problem in the current draft's ledger, whichever draft raised it, with the draft it was made on, and the decisions made on earlier drafts stay on the row. `revise WORKSPACE PROJECT --id DRAFT` makes the next draft from the Paper Scaffold project the author edited, builds its PDF and freezes the current ledger into it, and refuses with the reason when nothing changed or the build fails. `revision-request` and the `revise` that took a review response file were removed. Every step of the loop now runs from a command with no hand-written file, and `tests/test_review_loop.py` runs it over three drafts. A problem's status, open, fixed, declined, thrown out or not applicable for a copyedit, is read from the row. `paper-workbench check-fixes WORKSPACE RUN` writes the open problems of the current draft to the engine's problems file, runs the engine's fix check on that draft's built PDF and records each verdict with `record_fix_checks`. A problem the check did not reach is recorded as not checked and taken again by the next check of that draft. A blocked or unreadable check changes nothing. The fix loop is review, decide, revise, check fixes, decide again and revise again, and a fresh review when you want new problems found, as the [README](README.md#fix-loop) says. [Shared core](docs/shared-core.md#the-issue-ledger) has the details.
 
+`paper-workbench pangram-check WORKSPACE` sends a draft's prose to Pangram only with `--confirm`, after printing the cost and that the text leaves the machine, and records each passage's reading in the draft's `ai-detection.json`. `pangram-rewrite WORKSPACE` has claude-code rewrite only the flagged passages behind the copy-edit guards and saves them as a copyedit review, with a capped number of rounds. Both are in `paper_workspace/ai_detection.py`, and [the AI-writing check](docs/ai-detection.md) lists what still needs a live call to settle.
+
 The engine anchors every finding to an exact source quotation by document, line and offsets, and labels its basis. The viewer reads that span off the manuscript and never searches for the quote again. Author decisions and revision exports are distinct from scientific adjudication. Exact source linkage does not establish that a criticism is scientifically correct.
 
 `experiments/` keeps the protocols and results of earlier studies. Their runners were deleted, and git history keeps them, as described in [experiments/README.md](experiments/README.md). Study code that used the 0.8 engine runs only against PeerReviewAgents `v0.8.0`. Read the paper handoff before interpreting study results.
@@ -59,6 +61,7 @@ The engine anchors every finding to an exact source quotation by document, line 
 | Viewer (app) | `paper_workspace/web/`, `paper_workspace/server.py` |
 | Revisions and exports (app) | `paper_workspace/revisions.py`, `scaffold_*.py`, `word_review.py` |
 | Command line (app) | `paper_workspace/__main__.py` |
+| AI-writing check and rewrites (app) | `paper_workspace/ai_detection.py` |
 | Regression checks | `tests/` here, and `tests/` in PeerReviewAgents |
 
 ## Next step
@@ -67,7 +70,7 @@ The app reads a run only through the engine's public `read_run`, so a renamed ke
 
 ## Execution and collaboration
 
-Offline inspection and tests need no model login. Tests stub the engine review and never start one. New model runs require the operator's own signed-in Claude subscription session. Do not copy account credentials. The run records its token use in `runtime.json` and stops at its own token and wall-clock ceilings. How much a run may spend is the operator's own setting.
+Offline inspection and tests need no model login. Tests stub the engine review and never start one. Tests answer Pangram from canned bodies and never send text. New model runs require the operator's own signed-in Claude subscription session. Do not copy account credentials. The run records its token use in `runtime.json` and stops at its own token and wall-clock ceilings. How much a run may spend is the operator's own setting.
 
 Use a new run folder for each new attempt. Do not overwrite frozen outputs or automatically rerun the full study as a setup check.
 
