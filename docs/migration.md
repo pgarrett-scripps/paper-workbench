@@ -10,6 +10,6 @@ The benchmark agent owns `benchmarks/peer_review` in In Silico and that director
 
 Historical experiment scripts remain available for provenance. Some contain absolute paths, source hashes and model conditions from earlier runs. They must not be treated as fresh portable benchmark commands or silently rewritten to rerun prior studies. Installable runtime code is independent of those experiments.
 
-The original MIT code license and CC BY documentation attribution remain in LICENSE. Third-party manuscripts and private drafts are not transferred into repository history.
+Paper Workbench is MIT licensed; see LICENSE. Third-party manuscripts and private drafts are not transferred into repository history.
 
 New implementation work should use the Paper Workbench checkout. In Silico still serves its existing journal workflow. Its source copies are retained temporarily to avoid breaking the benchmark agent and existing local studies. They are not a second development target for the extracted engine.
