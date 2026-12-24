@@ -88,7 +88,7 @@ FOLD = str.maketrans({'‘': "'", '’': "'", '“': '"', '”': '"', '–': '-'
                       '−': '-', ' ': ' ', ' ': ' ', ' ': ' '})
 REWRITE_PREFIX = 'ai-rewrite-'
 DEFAULT_ROUNDS, MOST_ROUNDS = 3, 5
-REWRITE_MODEL = 'claude-sonnet-5-5'
+REWRITE_MODEL = 'claude-sonnet-5-6'
 STATUS = {
     400: 'Pangram refused the request as malformed (400)',
     401: f'Pangram refused the key (401). Check {KEY_VARIABLE}',

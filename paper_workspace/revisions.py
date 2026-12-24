@@ -304,9 +304,11 @@ def record_fix_checks(root, draft, check, date=None):
     """Record one engine fix check of the current draft in its ledger, and return the ledger.
 
     ``check`` is what the engine's ``read_fix_check`` returned for the run.
-    Only a complete check that was read whole is recorded. A blocked or
-    stopped run, or one with a file the reading could not read, changes
-    nothing, and the ValueError says why. A run whose ``stopped`` says why it
+    Only a complete check that was read whole, with every session on the model
+    it was assigned, is recorded. A blocked or stopped run, one with a file the
+    reading could not read, or one where a session ran another model changes
+    nothing, and the ValueError says why. The engine names both kinds in
+    ``file_problems``. A run whose ``stopped`` says why it
     stopped is refused by its status alone, because ``check-fixes`` prints
     ``stopped`` once beside the rows that point at it. Every problem it was given must be
     open with no verdict from an earlier check of this draft, and a run is
@@ -318,7 +320,7 @@ def record_fix_checks(root, draft, check, date=None):
         raise ValueError(f'The fix check at {check["run"]} is {check["status"]}{cause}, and only a complete '
                          'check is recorded.')
     if check['file_problems']:
-        raise ValueError(f'The fix check at {check["run"]} could not be read whole: '
+        raise ValueError(f'The fix check at {check["run"]} is not recorded: '
                          + ', and '.join(problem.rstrip('.') for problem in check['file_problems']) + '.')
     entries = fix_check_entries(check, date or datetime.now(timezone.utc).date().isoformat())
     with revision_lock(root):

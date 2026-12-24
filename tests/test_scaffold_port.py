@@ -2,6 +2,7 @@
 from pathlib import Path
 import contextlib
 import io
+import json
 import tempfile
 import unittest
 
@@ -13,7 +14,7 @@ import reader_fixture
 from manuscripts import BOX, line_of
 from paper_workspace.scaffold_import import scaffold_spans, span_at
 from paper_workspace.__main__ import main
-from paper_workspace.scaffold_port import port_workspace
+from paper_workspace.scaffold_port import UNKNOWN_MODEL, port_workspace
 
 PDF = b'Original PDF fixture bytes'
 LITERAL = 'A citation [1] and #include "bad.typ" are literal text.'
@@ -108,6 +109,20 @@ class ScaffoldPort(unittest.TestCase):
             typst = ''.join(path.read_text() for path in (output / 'scaffold').rglob('*.typ'))
             for text in ('A photograph of the bench', '0 10 20 30 40 mm', 'qn,s,d else'):
                 self.assertNotIn(text, typst)
+
+    def test_a_reader_that_named_no_model_is_ported_as_unknown_and_never_as_the_model_assigned(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = reader_fixture.read_paper(root, ran_as={'reader': ''})
+            read = verify_workspace(source).manifest['ai_read']
+            self.assertTrue(read['read'])
+            self.assertFalse(read['reader_model'])
+            self.assertTrue(read['reader_model_assigned'])
+            output = root / 'ported'
+            port_workspace(source, output)
+            ported = verify_workspace(output).manifest['ai_read']
+            self.assertEqual((ported['read'], ported['ai_model']), (False, UNKNOWN_MODEL))
+            self.assertNotIn(read['reader_model_assigned'], json.dumps(ported))
 
     def test_the_command_prints_one_summary_line(self):
         # As import-scaffold does, the command says what it wrote in one line, not a statistics dict.

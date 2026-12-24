@@ -101,8 +101,8 @@ def sealed(root, texts, source):
 
 
 def reported(slot, text, **named):
-    """``slot``'s report on the model the engine planned for it, which the report names as the one it ran on."""
-    assert slot.submit_report(text, model=slot.model, **named)['closed'], slot
+    """``slot``'s report, with the coverage a core reviewer owes and no other slot does."""
+    assert slot.submit_report(text, coverage=slot.coverage(), **named)['closed'], slot
 
 
 def ran(review, status):

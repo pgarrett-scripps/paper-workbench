@@ -389,7 +389,8 @@
   ],
   "ai_read": {
    "read": true,
-   "reader_model": "claude-sonnet-5-5",
+   "reader_model": "claude-sonnet-5-6",
+   "reader_model_assigned": "claude-sonnet-5-6",
    "reader_slot": "reader",
    "attempt": 1,
    "pages_viewed": 3,
@@ -425,9 +426,9 @@
   }
  },
  "ported": {
-  "id": "099eda267d0273d6",
+  "id": "fd20af8f81df2f17",
   "title": "Widget Readings on a Level Bench",
-  "source_sha256": "099eda267d0273d6ccaf83bd380bc6545dfa7f80995dff627e06276669b85f68",
+  "source_sha256": "fd20af8f81df2f17ebaad45b330a357169460f4327ad8f29a5741a6e8c7c252d",
   "statistics": {
    "total_words": 201,
    "main_words": 195,
@@ -914,8 +915,8 @@
   ],
   "ai_read": {
    "read": false,
-   "reason": "written from an application's own source, which needs no reading: no stage here read the pages. 7 of its 15 pieces were written by claude-sonnet-5-5, which the caller named, and carry source \"ai\" or \"ai-reconstructed\"",
-   "ai_model": "claude-sonnet-5-5",
+   "reason": "written from an application's own source, which needs no reading: no stage here read the pages. 7 of its 15 pieces were written by claude-sonnet-5-6, which the caller named, and carry source \"ai\" or \"ai-reconstructed\"",
+   "ai_model": "claude-sonnet-5-6",
    "ai_pieces": 7,
    "lost_pages": []
   }
