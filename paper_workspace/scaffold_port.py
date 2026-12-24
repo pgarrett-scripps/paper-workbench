@@ -30,6 +30,8 @@ ABSTRACT = re.compile(r'(?m)^#let paper-abstract = \[\n(.*?)\n\]\n', re.S)
 PIECE_FIELDS = ('kind', 'text', 'level', 'latex', 'number', 'table', 'section', 'page', 'bbox',
                 'citations', 'confidence', 'source', 'original')
 DESCRIPTION = 'Figure description: '
+#: What a port calls the model behind a reader's pieces when the reader's session named none.
+UNKNOWN_MODEL = 'a model whose name was not recorded'
 LIMITATIONS = ['This is an extracted reading copy, not the original manuscript layout.',
                'Tables and captions are preserved as text. Original figures and formatting remain in the source PDF.',
                'Citation text is preserved. BibTeX citation keys are not reconstructed.']
@@ -131,12 +133,15 @@ def piece_model(manifest):
 
     The Read stage's model where one read the pages, and otherwise the model the
     writer of the manifest named for its own pieces. The port writes those pieces
-    again, and the engine writes a model's piece only with the model's name. No
-    page is read in a port, so the ported manifest says the pieces were written by
-    that model and not that it read them.
+    again, and the engine writes a model's piece only with the model's name. A
+    reader whose session named no model is ``UNKNOWN_MODEL``, never the model the
+    engine assigned it. No page is read in a port, so the ported manifest says the
+    pieces were written by that model and not that it read them.
     """
     read = manifest.get('ai_read') or {}
-    return str((read.get('reader_model') if read.get('read') else '') or read.get('ai_model') or '')
+    if read.get('read'):
+        return read.get('reader_model') or UNKNOWN_MODEL
+    return read.get('ai_model') or ''
 
 
 def port_workspace(source, output):

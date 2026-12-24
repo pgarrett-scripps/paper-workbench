@@ -4,8 +4,9 @@ The open problems of the current draft's issue ledger are written as the
 engine's problems file inside the run folder, the engine checks the draft's
 built PDF against them through ``check_fixes_main``, and what
 ``read_fix_check`` reads back is recorded with ``record_fix_checks``. A run
-that is blocked or stopped, or that cannot be read whole, changes nothing in
-the ledger, and the command says why.
+that is blocked or stopped, that cannot be read whole, or that ran a model
+other than the one it was assigned changes nothing in the ledger, and the
+command says why.
 """
 import argparse
 import sys
@@ -31,9 +32,10 @@ def parser(prog=PROG):
                          'issue ledger, with headless Claude Code agents, and record each '
                          'verdict in the ledger. Nothing new is raised.')
     built.epilog = (f'The problems file is written from the ledger to RUN/{PROBLEMS}: every open problem the '
-                    'draft has no verdict on yet, in severity order. A check that is blocked or stopped, or '
-                    'that cannot be read whole, records nothing. A problem the check did not reach is recorded '
-                    'as not checked, and the next check of the same draft, into a new run folder, takes it again.')
+                    'draft has no verdict on yet, in severity order. A check that is blocked or stopped, that '
+                    'cannot be read whole, or that ran a model other than the one it was assigned records '
+                    'nothing. A problem the check did not reach is recorded as not checked, and the next check of '
+                    'the same draft, into a new run folder, takes it again.')
     # The engine's parser offers no public way to change an argument's help, so each action is found by name.
     for action in built._actions:
         if action.dest == 'workspace':

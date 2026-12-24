@@ -103,9 +103,10 @@ function tableMarkup(piece,name,lines){
 // converter returned no text from is one of the lost pages, and the engine names the document and
 // lines its transcription became. In a manuscript no model read the pages of, such as an application's
 // own source, the model that wrote those pieces is the one the application named, and no page image
-// stands behind them.
+// stands behind them. A reader whose session named no model is said to be unknown, never the model
+// the engine assigned it.
 const wasRead=()=>Boolean(paper.ai_read?.read);
-const pieceModel=()=>(wasRead()&&paper.ai_read.reader_model)||paper.ai_read?.ai_model||'a model';
+const pieceModel=()=>wasRead()?paper.ai_read.reader_model||'a model whose name was not recorded':paper.ai_read?.ai_model||'a model';
 const lostPages=()=>(paper.ai_read?.lost_pages||[]).filter(row=>Number.isInteger(row.page));
 const fromLostPage=piece=>lostPages().some(row=>(row.added||[]).some(added=>added.document===(piece.document||paper.main)
  &&added.lines?.[0]<=piece.lines[0]&&piece.lines[1]<=added.lines?.[1]));

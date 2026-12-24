@@ -80,15 +80,15 @@ class EngineCommandTest(unittest.TestCase):
         # With no claude on PATH the engine cannot launch a session, so nothing is patched.
         with patch.dict(os.environ, {'PATH': str(empty)}):
             status, summary = run_main(['review', str(self.pdf), str(out), '--arm', 'reviewers-only',
-                                        '--reviewers', '2', '--reviewer-models', 'claude-haiku-5-5,claude-opus-5-5',
-                                        '--editor-model', 'claude-opus-5-5', '--reader-model', 'claude-haiku-5-5'])
+                                        '--reviewers', '2', '--reviewer-models', 'claude-haiku-5-5,claude-opus-5-6',
+                                        '--editor-model', 'claude-opus-5-6', '--reader-model', 'claude-haiku-5-5'])
         self.assertEqual((status, summary['status'], summary['stage']), (2, 'blocked', 'startup'))
         self.assertIn('claude is not installed', summary['blocked_reason'])
         # The options reach the engine, which records them in its summary. The reader is the Read
         # stage's slot, which reads the page images before any reviewer starts.
         self.assertEqual((summary['arm'], summary['reviewers']), ('reviewers-only', 2))
         self.assertEqual(summary['models_requested'], {'reader': 'claude-haiku-5-5', 'core-1': 'claude-haiku-5-5',
-                                                       'core-2': 'claude-opus-5-5', 'editor': 'claude-opus-5-5'})
+                                                       'core-2': 'claude-opus-5-6', 'editor': 'claude-opus-5-6'})
         self.assertTrue((out / 'review' / 'startup.json').is_file())
         # The run never imported the manuscript, so serve says why in plain words.
         stderr = io.StringIO()
@@ -106,13 +106,13 @@ class EngineCommandTest(unittest.TestCase):
         with patch.dict(os.environ, {'PATH': str(empty)}):
             status, summary = run_main(['review', str(self.pdf), str(self.root / 'run'), '--arm', 'full-two-track',
                                         '--reviewers', '2', '--citation-workers', '2',
-                                        '--citation-worker-model', 'claude-opus-5-5'])
+                                        '--citation-worker-model', 'claude-opus-5-6'])
         self.assertEqual((status, summary['status'], summary['stage']), (2, 'blocked', 'startup'))
         requested = summary['models_requested']
         self.assertLessEqual({f'spec-{lane}' for lane in ('stats', 'figures-tables', 'methods-reporting',
                                                           'citations', 'numbers', 'field')}, set(requested))
         self.assertEqual({slot: model for slot, model in requested.items() if slot.startswith('cite-')},
-                         {'cite-1': 'claude-opus-5-5', 'cite-2': 'claude-opus-5-5'})
+                         {'cite-1': 'claude-opus-5-6', 'cite-2': 'claude-opus-5-6'})
         self.assertNotIn('spec-consistency', requested)
         # The engine accepts 0 to 12 workers and refuses more before it plans anything.
         stderr = io.StringIO()

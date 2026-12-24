@@ -63,14 +63,14 @@ class ServerHttpTests(unittest.TestCase):
         description = {'kind': 'figure-description', 'text': 'A bar chart.', 'page': 1, 'source': 'ai',
                        'original': {}}
         base = manuscripts.build(self.root / 'read', ['Converted.'], extra=[equation, description],
-                                 ai_model='claude-sonnet-5-5')
+                                 ai_model='claude-sonnet-5-6')
         paper = paper_view(base)
         self.assertEqual([(row['kind'], row['source'], row.get('original')) for row in paper['pieces']],
                          [('title', 'text', None), ('paragraph', 'text', None),
                           ('equation', 'ai-reconstructed', equation['original']), ('figure-description', 'ai', {})])
         self.assertEqual(paper['ai_read'], base.manifest['ai_read'])
         self.assertEqual((paper['ai_read']['read'], paper['ai_read']['ai_model'], paper['ai_read']['lost_pages']),
-                         (False, 'claude-sonnet-5-5', []))
+                         (False, 'claude-sonnet-5-6', []))
 
     def test_missing_host_is_rejected(self):
         for path in ('/', '/api/paper', '/pages/1.png'):

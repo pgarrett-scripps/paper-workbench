@@ -75,7 +75,7 @@ review = {id:'run', summary:'Editor summary', raw_response:undefined, findings:[
   verdict:{significance:'High if true', strength_of_evidence:'Weak', reasoning:'Correlation only', basis:'judgement', limitation:'Not a score.'},
   escalation_rulings:[{finding_uid:'u1', ruling:'Accepted as central.'}],
   audits:{stats:'# Stats audit <script>x</script>'},
-  agents:[{slot:'spec-stats', role:'specialist', track:'stats', assigned_model:'claude-sonnet-5-5', model:null,
+  agents:[{slot:'spec-stats', role:'specialist', track:'stats', assigned_model:'claude-sonnet-5-6', model:null,
            attempt:1, tool_calls:4, session_calls:9, tokens:5000, tokens_cumulative:5000, tokens_input_uncached:1000,
            tokens_cache_write:1000, tokens_cache_read:2500, tokens_output:500, tokens_peak_context:3000,
            state:'done', ending:'answered', detail:null, findings:1, none_found:false, labels:['spec-stats']},
@@ -160,7 +160,7 @@ for (const text of ['Arm full-two-track', '3 reviewers', 'Status complete', 'Iss
                     '1 escalated', 'Guard clean', '10 min',
                     "Editor's verdict", 'High if true', 'Basis: judgement. Not a score.', 'Specialist reports (1)',
                     '# Stats audit &lt;script&gt;x&lt;/script&gt;',
-                    'spec-stats · stats track · model asked claude-sonnet-5-5 · model ran not recorded · attempt 1 · 4 tool calls'
+                    'spec-stats · stats track · model asked claude-sonnet-5-6 · model ran not recorded · attempt 1 · 4 tool calls'
                     + ' · 5,000 tokens spent (uncached input 1,000, cache write 1,000, cache read 2,500, output 500)'
                     + ' · peak context 3,000 tokens · done (answered) · 1 findings</li>',
                     'Agents (2)', '1,234 tokens spent',
@@ -182,10 +182,10 @@ assert.equal(vm.runInContext("agentFacts({slot:'recorder', role:'recorder', trac
 // An agent shows what it spent in all with its four parts, its widest call, how it ended and the engine's sentence.
 const spent = "tokens:592106, tokens_cumulative:592106, tokens_input_uncached:1200, tokens_cache_write:40000,"
   + " tokens_cache_read:540000, tokens_output:10906, tokens_peak_context:144072";
-assert.equal(vm.runInContext("agentFacts({slot:'core-1', role:'core', track:'core', assigned_model:'claude-opus-5-5', model:'claude-opus-5-5',"
+assert.equal(vm.runInContext("agentFacts({slot:'core-1', role:'core', track:'core', assigned_model:'claude-opus-5-6', model:'claude-opus-5-6',"
   + ` attempt:1, tool_calls:30, ${spent}, state:'done', ending:'answered', detail:'stopped over the <token> ceiling after it answered',`
   + " findings:3, none_found:false, labels:['core-1']})", context),
-  'core-1 · core track · model asked claude-opus-5-5 · model ran claude-opus-5-5 · attempt 1 · 30 tool calls'
+  'core-1 · core track · model asked claude-opus-5-6 · model ran claude-opus-5-6 · attempt 1 · 30 tool calls'
   + ' · 592,106 tokens spent (uncached input 1,200, cache write 40,000, cache read 540,000, output 10,906)'
   + ' · peak context 144,072 tokens · done (answered) · 3 findings'
   + '<br><span class="muted">stopped over the &lt;token&gt; ceiling after it answered</span>');
@@ -479,7 +479,7 @@ const whole = vm.runInContext(`codeCheckCounts({...${partial}, incomplete:false,
 assert.ok(!whole.includes('incomplete') && !whole.includes('silent'), whole);
 // A reader that failed is said above the comments, from the engine's record of the Read stage. A manuscript
 // no reader was planned for has no record, and a reader that sealed it says nothing.
-const readStage = "{reader_failed:true, reason:'the manuscript was sealed as converted after the reader failed', sealed:true, model:'claude-sonnet-5-5', attempts:null, pages:1, pages_viewed:0, actions:0, tool_calls:0}";
+const readStage = "{reader_failed:true, reason:'the manuscript was sealed as converted after the reader failed', sealed:true, model:'claude-sonnet-5-6', attempts:null, pages:1, pages_viewed:0, actions:0, tool_calls:0}";
 assert.equal(vm.runInContext(`readerFailed(${readStage})`, context),
   "The reader did not read the pages of this manuscript, so the reviewers read the converter's text: the manuscript was sealed as converted after the reader failed");
 assert.equal(vm.runInContext(`readerFailed({...${readStage}, reader_failed:false, reason:null})`, context), '');
@@ -632,16 +632,16 @@ const folded = '<summary>One piece the converter read separately, folded into th
 assert.equal(read.out.split('<section').length - 1, read.rows.length);
 assert.ok(!read.converted.includes('model-written') && !read.converted.includes('provenance'));
 assert.ok(read.equation.includes('model-written') && read.equation.includes(
-  'Read from the image of page 2 by claude-sonnet-5-5, because the converter garbled it</p>'));
+  'Read from the image of page 2 by claude-sonnet-5-6, because the converter garbled it</p>'));
 assert.ok(read.equation.includes("<summary>The converter's reading</summary><pre>E = m c^{2</pre>"));
-assert.ok(read.described.includes("AI description of the figure image by claude-sonnet-5-5, not the authors' words"));
+assert.ok(read.described.includes("AI description of the figure image by claude-sonnet-5-6, not the authors' words"));
 assert.ok(read.described.includes(folded + '<pre>0 10 20 30 40 mm</pre>'));
-assert.ok(read.lost.includes('Written by claude-sonnet-5-5 from the image of page 3, a page the converter returned no text from'));
-assert.ok(read.part(1).includes("The converter's text, cut by claude-sonnet-5-5 after reading the image of page 2. Every character in it is the converter's. It is part 1 of 3 of what the converter read as one paragraph</p>"));
+assert.ok(read.lost.includes('Written by claude-sonnet-5-6 from the image of page 3, a page the converter returned no text from'));
+assert.ok(read.part(1).includes("The converter's text, cut by claude-sonnet-5-6 after reading the image of page 2. Every character in it is the converter's. It is part 1 of 3 of what the converter read as one paragraph</p>"));
 for (const n of [1, 2, 3]) {
   assert.ok(read.part(n).includes("<summary>The converter's reading, all 3 parts</summary><pre>The current was logged every hour. Hour Current (mA) 1 4.5 2 9.0</pre>"), n);
 }
-assert.ok(read.part(2).includes('Read from the image of page 2 by claude-sonnet-5-5, because the converter garbled it. It is part 2 of 3 of what the converter read as one paragraph</p>'));
+assert.ok(read.part(2).includes('Read from the image of page 2 by claude-sonnet-5-6, because the converter garbled it. It is part 2 of 3 of what the converter read as one paragraph</p>'));
 assert.ok(read.part(3).includes('It is part 3 of 3 of what the converter read as one paragraph</p>'));
 // The engine writes a re-read's debris on its first part that is not prose, the table, and the viewer
 // shows it there as written. The description's own debris is the only other fold on the page.
@@ -649,29 +649,42 @@ assert.ok(read.part(2).includes(folded + '<pre>with $\\{$</pre>'));
 assert.ok(!read.part(1).includes('folded into') && !read.part(3).includes('folded into'));
 assert.equal(read.out.split(folded).length - 1, 2);
 // A prose-only re-read is one part, so it names no part.
-assert.ok(read.cut.includes("The converter's text, cut by claude-sonnet-5-5 after reading the image of page 2. Every character in it is the converter's</p>"));
+assert.ok(read.cut.includes("The converter's text, cut by claude-sonnet-5-6 after reading the image of page 2. Every character in it is the converter's</p>"));
 assert.ok(read.cut.includes("<summary>The converter's reading</summary><pre>The readings held across the week qn,s,d else and no widget moved.</pre>"));
 assert.ok(!read.cut.includes('part 1 of'));
 const lostLine = context.readerFixture.read.ai_read.lost_pages[0].added[0].lines[0];
-assert.ok(read.out.startsWith('<aside class="reader-note" role="note"><p><strong>A note from claude-sonnet-5-5, the model that read the pages.</strong> '
+assert.ok(read.out.startsWith('<aside class="reader-note" role="note"><p><strong>A note from claude-sonnet-5-6, the model that read the pages.</strong> '
   + "It is that model's account of what it found, not the authors' text and not a review finding.</p>"
   + '<blockquote>Table 1 came back as a paragraph of run-together cells and is a table again. '
   + 'The &lt;b&gt;axis&lt;/b&gt; numbers of Figure 1 were a paragraph of their own and are folded into its description.</blockquote></aside>'
-  + `<p class="lost-pages" role="note">Page <a href="#line-paper.2emd-${lostLine}">3</a> came only from claude-sonnet-5-5.`));
+  + `<p class="lost-pages" role="note">Page <a href="#line-paper.2emd-${lostLine}">3</a> came only from claude-sonnet-5-6.`));
 assert.ok(read.lost.includes(`id="line-paper.2emd-${lostLine}"`));
+// A reader whose session named no model is unknown wherever the model is named. The model the engine
+// assigned it is in the manifest and is never shown in its place.
+for (const unknown of [null, '']) {
+  const half = structuredClone(context.readerFixture.read);
+  assert.equal(half.ai_read.reader_model_assigned, 'claude-sonnet-5-6');
+  half.ai_read.reader_model = unknown;
+  context.readerFixture.unknown = half;
+  const unnamed = showReaderFixture('unknown');
+  assert.ok(!unnamed.out.includes('claude-sonnet-5-6'));
+  assert.ok(unnamed.out.includes('<strong>A note from a model whose name was not recorded, the model that read the pages.</strong>'));
+  assert.ok(unnamed.out.includes('came only from a model whose name was not recorded.'));
+  assert.ok(unnamed.equation.includes('Read from the image of page 2 by a model whose name was not recorded, because the converter garbled it</p>'));
+}
 // The Scaffold port of that manuscript names the reader as the model that wrote its pieces and claims
 // no page image: the engine records that model as ai_model, with no lost page and no note.
 const written = showReaderFixture('ported');
 assert.ok(!written.out.includes('lost-pages') && !written.out.includes('Read from the image') && !written.out.includes('from the image of'));
 assert.ok(!written.out.includes('reader-note'));
 for (const block of [written.equation, written.lost]) {
-  assert.ok(block.includes('Written by claude-sonnet-5-5. No page image was read here, so there is no page to compare it with</p>'));
+  assert.ok(block.includes('Written by claude-sonnet-5-6. No page image was read here, so there is no page to compare it with</p>'));
 }
 assert.ok(written.equation.includes('<summary>The text it replaced</summary><pre>E = m c^{2</pre>'));
-assert.ok(written.described.includes("AI description of the figure image by claude-sonnet-5-5, not the authors' words"));
-assert.ok(written.part(1).includes("The converter's text, cut by claude-sonnet-5-5. Every character in it is the converter's. It is part 1 of 3"));
+assert.ok(written.described.includes("AI description of the figure image by claude-sonnet-5-6, not the authors' words"));
+assert.ok(written.part(1).includes("The converter's text, cut by claude-sonnet-5-6. Every character in it is the converter's. It is part 1 of 3"));
 assert.ok(written.part(1).includes('<summary>The text it replaced, all 3 parts</summary>'));
-assert.ok(written.part(2).includes('Written by claude-sonnet-5-5. No page image was read here, so there is no page to compare it with. It is part 2 of 3'));
+assert.ok(written.part(2).includes('Written by claude-sonnet-5-6. No page image was read here, so there is no page to compare it with. It is part 2 of 3'));
 assert.ok(written.part(2).includes(folded + '<pre>with $\\{$</pre>'));
 assert.equal(written.out.split(folded).length - 1, 2);
 

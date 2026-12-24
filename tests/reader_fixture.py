@@ -117,12 +117,15 @@ def reader(slot):
     slot.seal(note=NOTE)
 
 
-def read_paper(root):
-    """Run the scripted Read stage on the fixture PDF under ``root`` and return the sealed workspace."""
+def read_paper(root, **named):
+    """Run the scripted Read stage on the fixture PDF under ``root`` and return the sealed workspace.
+
+    ``named`` goes to ``scripted_read`` as it stands, such as the model the reader's session ran as.
+    """
     root = Path(root)
     paper = root / 'paper.pdf'
     paper.write_bytes(pdf_bytes(PAGES, TURNED))
-    read = scripted_read(paper, root / 'run', reader, pieces=CONVERTER_LEFT)
+    read = scripted_read(paper, root / 'run', reader, pieces=CONVERTER_LEFT, **named)
     assert read.sealed, read.summary
     return read.workspace
 

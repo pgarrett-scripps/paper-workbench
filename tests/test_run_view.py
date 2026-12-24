@@ -28,7 +28,7 @@ from paper_workspace.server import make_server
 # The line of paper.md the findings quote, under the title and its blank line, and the engine's fingerprint of it.
 LINE = 3
 FINGERPRINT = manuscripts.fingerprint_of(TEXT)
-SONNET, HAIKU = 'claude-sonnet-5-5', 'claude-haiku-5-5'
+SONNET, HAIKU = 'claude-sonnet-5-6', 'claude-haiku-5-5'
 # The citation ledger the engine's own ledger code wrote for the run's manuscript. README.md there says what it holds.
 CITATIONS = Path(__file__).resolve().parent / 'fixtures' / 'citations'
 # make_run's citations value that keeps the ledger the run's own lane wrote, with no network to look anything up on.
@@ -153,7 +153,7 @@ def run_scripts():
         second.wait(60)
         slot.submit_finding(title='Start with an article', quote=QUOTES[2], comment='Start with an article.',
                             severity='minor', line=LINE, kind='edit', replacement='The knockdown')
-        slot.submit_report('Checked.', model=slot.model)
+        slot.submit_report('Checked.', coverage=slot.coverage())
 
     def numbers(slot):
         slot.whole_paper()
@@ -161,7 +161,7 @@ def run_scripts():
         slot.submit_finding(title='How the samples were drawn', quote=QUOTES[1],
                             comment='Say how the 12 samples were drawn.', severity='minor', line=LINE, escalate=True)
         second.set()
-        slot.submit_report('One.', model=slot.model)
+        slot.submit_report('One.', coverage=slot.coverage())
 
     def editor(slot):
         slot.whole_paper()
@@ -177,7 +177,7 @@ def run_scripts():
                            verdict_reasoning='Correlation.',
                            escalation_rulings=[{'finding_uid': uid[QUOTES[1]], 'ruling': 'Accepted.'}],
                            limitations=['The editor read no supplement.'])
-        slot.submit_report('Grouped.', model=slot.model)
+        slot.submit_report('Grouped.', coverage=slot.coverage())
 
     return {'core-1': core, 'spec-numbers': numbers, 'editor': editor}
 
@@ -511,13 +511,13 @@ class RunReviewTests(unittest.TestCase):
         self.assertEqual((agents['spec-numbers']['role'], agents['spec-numbers']['track']), ('specialist', 'numbers'))
 
     def test_each_agent_keeps_the_model_asked_beside_the_model_ran(self):
-        # The model ran is the family the seat reported, and the recorder asks no model at all.
+        # The model ran is the full id the session named, and the recorder asks no model at all.
         run = run_review(self.review, self.base)['run']
         self.assertEqual({row['slot']: (row['assigned_model'], row['model']) for row in run['agents']},
-                         {'cite-1': (HAIKU, 'haiku'), 'core-1': (SONNET, 'sonnet'),
-                          'editor': ('claude-fable-5-2', 'fable'), 'recorder': (None, None),
-                          'spec-citations': (SONNET, 'sonnet'), 'spec-numbers': (SONNET, 'sonnet'),
-                          'spec-stats': (SONNET, 'sonnet')})
+                         {'cite-1': (HAIKU, HAIKU), 'core-1': (SONNET, SONNET),
+                          'editor': ('claude-fable-5-2', 'claude-fable-5-2'), 'recorder': (None, None),
+                          'spec-citations': (SONNET, SONNET), 'spec-numbers': (SONNET, SONNET),
+                          'spec-stats': (SONNET, SONNET)})
         self.assertEqual((run['models_unverified'], run['publishable'], run['problems']), ([], True, []))
         # A slot nothing observed has no model ran, never its model asked, and is named as unverified.
         ran(self.review, 'spec-citations', None)
@@ -526,13 +526,15 @@ class RunReviewTests(unittest.TestCase):
         self.assertEqual((row['assigned_model'], row['model']), (SONNET, None))
         self.assertEqual((run['models_unverified'], run['publishable'], run['problems']),
                          (['spec-citations'], True, []))
-        # A slot that ran another model family is a problem, and the review is not publishable.
-        ran(self.review, 'spec-citations', 'claude-opus-5-5')
-        run = run_review(self.review, self.base)['run']
-        self.assertEqual((run['models_unverified'], run['publishable']), ([], False))
-        for lines in (run['problems'], run['not_publishable_reasons']):
-            self.assertTrue(any(line.startswith('spec-citations was assigned') and 'ran claude-opus-5-5' in line
-                                for line in lines), lines)
+        # A slot that ran any other model is a problem, another version of the same family included, and the
+        # review is not publishable.
+        for other in ('claude-opus-5-6', 'claude-sonnet-5-5'):
+            ran(self.review, 'spec-citations', other)
+            run = run_review(self.review, self.base)['run']
+            self.assertEqual((run['models_unverified'], run['publishable']), ([], False))
+            for lines in (run['problems'], run['not_publishable_reasons']):
+                self.assertTrue(any(line.startswith(f'spec-citations was assigned {SONNET} but ran {other}')
+                                    for line in lines), lines)
 
     def test_each_agent_says_how_it_ended_and_what_it_spent_in_the_engines_words(self):
         agents = {row['slot']: row for row in run_review(self.review, self.base)['run']['agents']}
@@ -886,12 +888,13 @@ class CitationLedgerTests(unittest.TestCase):
         use = next(use for use in self.view()['citations']['uses'] if use['row_id'] == row['row_id'])
         self.assertEqual(use['sentence'], 'x' * 1_500 + ' [shortened by the viewer]')
 
-    def test_a_citation_worker_on_another_model_is_reported_and_the_run_stays_publishable(self):
-        ran(self.review, 'cite-1', 'claude-opus-5-5')
+    def test_a_citation_worker_on_another_model_is_reported_and_the_run_is_not_publishable(self):
+        ran(self.review, 'cite-1', 'claude-opus-5-6')
         run = self.view()
-        self.assertTrue(any(line.startswith(f'cite-1 was assigned {HAIKU} but ran claude-opus-5-5')
-                            for line in run['problems']), run['problems'])
-        self.assertEqual((run['publishable'], run['not_publishable_reasons']), (True, []))
+        self.assertFalse(run['publishable'])
+        for lines in (run['problems'], run['not_publishable_reasons']):
+            self.assertTrue(any(line.startswith(f'cite-1 was assigned {HAIKU} but ran claude-opus-5-6')
+                                for line in lines), lines)
 
 
 class StartupBlockedRunTests(unittest.TestCase):

@@ -135,14 +135,15 @@ class Draft(unittest.TestCase):
 
 
 class FixCheckTest(Draft):
-    def check(self, run, script, unread=False):
+    def check(self, run, script, unread=False, **named):
         """The engine's fix check of the draft's PDF on its open problems, with ``script`` as the checker, as read.
 
         When ``unread`` is true the reader never answers, so the check reads
-        the converter's text of the draft.
+        the converter's text of the draft. ``named`` goes to the engine's
+        scripted check as it stands.
         """
         problems = open_problems(ledger_of(self.folder), 'second')
-        scripted_fix_check(self.pdf, run, problems, {**(UNREAD if unread else {}), 'fix-check': script})
+        scripted_fix_check(self.pdf, run, problems, {**(UNREAD if unread else {}), 'fix-check': script}, **named)
         return read_fix_check(run)
 
     def test_the_verdict_names_are_the_engines(self):
@@ -246,10 +247,32 @@ class FixCheckTest(Draft):
         self.check(damaged, self.first_check)
         # A process killed while writing leaves a file that is not JSON.
         (damaged / 'review/fix-check.json').write_text('{"status": ')
-        with self.assertRaisesRegex(ValueError, 'could not be read whole: fix-check.json is not valid JSON'):
+        with self.assertRaisesRegex(ValueError, 'is not recorded: fix-check.json is not valid JSON'):
             record_fix_checks(self.root, 'second', read_fix_check(damaged))
         self.assertFalse((self.folder / 'fix-checks.json').exists())
         self.assertEqual(ledger_of(self.folder), read_json(self.folder / 'issue-ledger.json'))
+
+    def test_a_check_whose_session_ran_another_model_is_refused_by_both_names(self):
+        for slot, other in (('fix-1', 'claude-opus-5-6'), ('fix-1', 'claude-sonnet-5-5'),
+                            ('reader', 'claude-opus-5-6')):
+            with self.subTest(slot=slot, other=other):
+                run = self.temp / f'{slot}-{other}'
+                check = self.check(run, self.first_check, ran_as={slot: other})
+                self.assertTrue(check['complete'])
+                with self.assertRaises(ValueError) as refused:
+                    record_fix_checks(self.root, 'second', check)
+                self.assertTrue(str(refused.exception).startswith(
+                    f'The fix check at {run} is not recorded: {slot} was assigned claude-sonnet-5-6 '
+                    f'but ran {other}, '), refused.exception)
+                self.assertFalse((self.folder / 'fix-checks.json').exists())
+        self.assertEqual(ledger_of(self.folder), read_json(self.folder / 'issue-ledger.json'))
+
+    def test_a_check_whose_session_named_no_model_is_recorded(self):
+        # An unknown model is not another model. The engine lists it as unverified and finds no problem in it.
+        check = self.check(self.temp / 'unnamed', self.first_check, ran_as={'fix-1': ''})
+        self.assertEqual(check['file_problems'], [])
+        self.assertEqual(set(self.checks(record_fix_checks(self.root, 'second', check))),
+                         {self.major, self.moderate, self.minor})
 
     def test_a_problem_past_the_cap_is_entered_as_not_checked_with_the_reason(self):
         paper = self.temp / 'paper.pdf'
@@ -281,13 +304,14 @@ class FixCheckTest(Draft):
 class CheckFixesCommandTest(Draft):
     """``paper-workbench check-fixes``, with the engine's lane run by a script in place of the model session."""
 
-    def command(self, *argv, script=None, stopped=False, unread=False, after=None):
+    def command(self, *argv, script=None, stopped=False, unread=False, after=None, **named):
         """Run the command with ``script`` as the checker, and return its status, stderr and what the engine got.
 
         When ``stopped`` is true the engine is handed a draft it cannot seal and
         blocks the check, and exits 1. When ``unread`` is true the reader never
         answers, and the check reads the converter's text of the draft.
-        ``after`` is handed the run folder once the engine is done with it.
+        ``after`` is handed the run folder once the engine is done with it, and
+        ``named`` goes to the engine's scripted check as it stands.
         """
         given = {}
 
@@ -298,7 +322,7 @@ class CheckFixesCommandTest(Draft):
                 blocked(args.output, args.problems)
             else:
                 scripted_fix_check(args.workspace, args.output, args.problems,
-                                   {**(UNREAD if unread else {}), 'fix-check': script})
+                                   {**(UNREAD if unread else {}), 'fix-check': script}, **named)
             if after:
                 after(Path(args.output))
             return 1 if stopped else 0
@@ -388,7 +412,14 @@ class CheckFixesCommandTest(Draft):
         status, errors, _ = self.command(str(self.root), str(self.temp / 'damaged'), script=self.first_check,
                                          after=damaged)
         self.assertEqual(status, 1)
-        self.assertIn('could not be read whole', errors)
+        self.assertIn('is not recorded: fix-check.json is not valid JSON', errors)
+        self.assertIn('The ledger of draft second is unchanged.', errors)
+        self.assertFalse((self.folder / 'fix-checks.json').exists())
+
+        status, errors, _ = self.command(str(self.root), str(self.temp / 'other'), script=self.first_check,
+                                         ran_as={'fix-1': 'claude-opus-5-6'})
+        self.assertEqual(status, 1)
+        self.assertIn('is not recorded: fix-1 was assigned claude-sonnet-5-6 but ran claude-opus-5-6', errors)
         self.assertIn('The ledger of draft second is unchanged.', errors)
         self.assertFalse((self.folder / 'fix-checks.json').exists())
 
