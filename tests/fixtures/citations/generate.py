@@ -130,8 +130,16 @@ def fill(root):
     base = manuscripts.run_manuscript(root / 'manuscript')
     ledger = cl.Ledger(root / 'review')
     cl.build(ledger, base, REFERENCES)
-    # Five of six references: the sixth is never looked up, so the check is not complete.
-    cl.resolve(ledger, cl.Lookups(ledger.cache, opener=opener, limit=60), limit=5)
+    # The run ends after five of six references: the sixth is never looked up, so the check is not complete.
+    # One lookup worker takes the rows in order, and the engine asks `stop` once before each row.
+    asked = []
+
+    def ended():
+        asked.append(True)
+        return len(asked) > 5
+
+    cl.RESOLVE_WORKERS = 1
+    cl.resolve(ledger, cl.Lookups(ledger.cache, opener=opener, limit=60), stop=ended)
     for row in cl.batch(ledger, 'cite-1', size=3):
         judged(ledger, 'cite-1', row, *first_answer(row))
     # The second worker has no source text for references 2 and 3, and gives the use of 4 back.

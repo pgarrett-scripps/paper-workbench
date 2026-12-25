@@ -126,6 +126,7 @@ def one_round(root, texts, source, quotes, issues):
 
     def editor(slot):
         slot.whole_paper()
+        slot.all_findings()
         slot.submit_issues(issues(uids))
         answer = slot.submit_editor(summary='One question of scope.', significance='Modest.',
                                     strength_of_evidence='Weak.', verdict_reasoning='The scope is overstated.')

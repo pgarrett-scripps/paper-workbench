@@ -165,7 +165,7 @@ def run_scripts():
 
     def editor(slot):
         slot.whole_paper()
-        uid = {row['quote']: row['finding_uid'] for row in slot.list_findings()['findings']}
+        uid = {row['quote']: row['finding_uid'] for row in slot.all_findings()}
         slot.submit_issues([
             {'name': 'The knockdown control is not named', 'severity': 'major', 'category': 'claims-and-conclusions',
              'rank': 1, 'statement': 'The knockdown control is not named, as the editor states it.',
@@ -186,7 +186,7 @@ def scripted(root, scripts=None, *, sealed=True, **plan):
     """The engine's scripted review of the test manuscript in ``root``, with no network and no credentials.
 
     With ``sealed`` the manuscript is the one the engine's own writer seals, so the run plans no Read
-    stage. The run sets its deadline and the harness version in the environment, and both are put back.
+    stage. The run sets the harness version in the environment, and it is put back.
     The engine runs it offline, so every lookup fails as it does on a machine with no route out.
     """
     if sealed:
