@@ -11,10 +11,8 @@
     "resolved": 2,
     "references": 6,
     "remaining": 2,
-    "retry_after": 0,
-    "retry_wait": 300,
     "waited": 0.0,
-    "unchecked_reason": null,
+    "unchecked_reason": "the run stopped before the lookups were finished",
     "hosts_reached": true,
     "lookups": 13,
     "at": "2026-11-16T06:25:31.661317+00:00"

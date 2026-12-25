@@ -41,7 +41,8 @@ link and its marker is bare digits.
 3. The abstract for reference 1 carries an `<img onerror>` tag and an instruction to the worker, and the one for
    reference 5 carries JATS markup. The quoted passage and the worker note carry markup too. The viewer must show
    them escaped and must not show the abstract.
-4. The resolve and judge stages are not done, so the check is incomplete.
+4. The resolve and judge stages are not done, so the check is incomplete. The generator ends the run after five
+   lookups, so the resolve stage gives that as its `unchecked_reason`.
 
 The opener has no "too many requests" case. A fake index that means one must answer HTTP 429, because the engine
 reads a connection failure as a host it could not reach.

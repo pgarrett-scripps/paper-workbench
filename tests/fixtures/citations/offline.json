@@ -3,7 +3,7 @@
  "no_network": true,
  "problems": [
   "6 reference(s) could not be checked because the lookups did not answer, which says nothing about whether they exist",
-  "the reference lookups stopped with 6 row(s) still owed an attempt, no lookup host could be reached — every request failed to connect, so the retry gaps were not waited out, so those rows are counted as unchecked rather than answered",
+  "the reference lookups stopped with 6 row(s) still owed an attempt, no lookup host could be reached — every request failed to connect, so the lookups were not retried, so those rows are counted as unchecked rather than answered",
   "7 of 8 in-text citation uses were never judged against the source"
  ],
  "ledger": true,
