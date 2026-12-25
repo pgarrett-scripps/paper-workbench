@@ -14,7 +14,7 @@ license = {file = "LICENSE"}
 # The engine is not released yet, so it is pinned to one commit of its main
 # branch as GitHub's archive of that commit, with the archive's hash.
 dependencies = [
-    "peerreviewagents @ https://github.com/pgarrett-scripps/PeerReviewAgents/archive/915c252e8721de805ae78ab8e7b78f08d0a1c8c4.tar.gz#sha256=cc54322c0343d14a30d409a069c84d5ff39b6e4b0e821ae0d8f1775a5376ee92",
+    "peerreviewagents @ https://github.com/pgarrett-scripps/PeerReviewAgents/archive/88500a176197a96e546a6fd8eb18443209ff8770.tar.gz#sha256=7ee1bf0c6bd95eea6d43d64d04e85af535d6cebca0a6d619d39e4088524d092d",
 ]
 
 [project.optional-dependencies]
