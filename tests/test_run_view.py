@@ -28,7 +28,7 @@ from paper_workspace.server import make_server
 # The line of paper.md the findings quote, under the title and its blank line, and the engine's fingerprint of it.
 LINE = 3
 FINGERPRINT = manuscripts.fingerprint_of(TEXT)
-SONNET, HAIKU = 'claude-sonnet-5-6', 'claude-haiku-5-5'
+SONNET, HAIKU, OPUS = 'claude-sonnet-5-6', 'claude-haiku-5-5', 'claude-opus-5-6'
 # The citation ledger the engine's own ledger code wrote for the run's manuscript. README.md there says what it holds.
 CITATIONS = Path(__file__).resolve().parent / 'fixtures' / 'citations'
 # make_run's citations value that keeps the ledger the run's own lane wrote, with no network to look anything up on.
@@ -515,7 +515,7 @@ class RunReviewTests(unittest.TestCase):
         run = run_review(self.review, self.base)['run']
         self.assertEqual({row['slot']: (row['assigned_model'], row['model']) for row in run['agents']},
                          {'cite-1': (HAIKU, HAIKU), 'core-1': (SONNET, SONNET),
-                          'editor': ('claude-fable-5-2', 'claude-fable-5-2'), 'recorder': (None, None),
+                          'editor': (OPUS, OPUS), 'recorder': (None, None),
                           'spec-citations': (SONNET, SONNET), 'spec-numbers': (SONNET, SONNET),
                           'spec-stats': (SONNET, SONNET)})
         self.assertEqual((run['models_unverified'], run['publishable'], run['problems']), ([], True, []))
